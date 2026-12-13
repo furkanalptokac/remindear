@@ -1,0 +1,17 @@
+#include <windows.h>
+1 ICON "build/icon.ico"
+
+100 DIALOGEX 0, 0, 240, 147
+STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Remindear"
+FONT 9, "Segoe UI"
+BEGIN
+    LTEXT "&Title", -1, 10, 9, 220, 10
+    EDITTEXT 101, 10, 21, 220, 15, ES_AUTOHSCROLL
+    LTEXT "&Message (optional)", -1, 10, 44, 220, 10
+    EDITTEXT 102, 10, 56, 220, 15, ES_AUTOHSCROLL
+    LTEXT "&Repeat every (minutes)", -1, 10, 79, 220, 10
+    EDITTEXT 103, 10, 91, 220, 15, ES_AUTOHSCROLL | ES_NUMBER
+    DEFPUSHBUTTON "Save", IDOK, 120, 120, 52, 17
+    PUSHBUTTON "Cancel", IDCANCEL, 178, 120, 52, 17
+END

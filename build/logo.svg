@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1254" height="1254" viewBox="0 0 1254 1254" role="img" aria-labelledby="brand">
+  <title id="brand">Remindear</title>
+  <defs>
+    <linearGradient id="wing" gradientUnits="userSpaceOnUse" x1="265" y1="264" x2="774" y2="631">
+      <stop stop-color="#eb1f27"/>
+      <stop offset=".32" stop-color="#f33121"/>
+      <stop offset=".68" stop-color="#ff6821"/>
+      <stop offset="1" stop-color="#ffb33e"/>
+    </linearGradient>
+    <linearGradient id="crest" x2="0" y2="1">
+      <stop stop-color="#ffc636"/>
+      <stop offset="1" stop-color="#ffd74b"/>
+    </linearGradient>
+  </defs>
+  <path id="tile" fill="#fff8df" d="M374 0H880C1150 0 1254 104 1254 374V880C1254 1150 1150 1254 880 1254H374C104 1254 0 1150 0 880V374C0 104 104 0 374 0Z"/>
+  <g id="cockatiel" fill="#570339" transform="translate(32 51) scale(.95)">
+    <path d="M847 544C872 658 746 717 591 762C460 800 399 863 174 1159C531 848 595 874 746 851C897 828 972 723 992 614Q1000 563 1006 546L932 508Z"/>
+    <path fill="url(#wing)" d="M170 127C248 257 409 339 593 398C723 440 804 484 811 548C821 644 637 723 537 761L595 719C447 702 326 612 276 500Q351 562 429 566C259 484 116 258 170 127Z"/>
+    <path fill="url(#crest)" d="M772 459Q795 385 856 356C813 354 723 386 679 300C751 363 805 280 910 328C824 271 656 343 629 183C683 301 846 191 951 330C881 211 726 250 683 154C666 116 678 67 726 46C680 82 711 129 753 151C821 187 966 199 991 359Q1028 379 1041 415L1037 497Q1017 515 1006 546C967 599 891 603 847 544Q833 498 772 459Z"/>
+    <path d="M1040 414C1091 425 1101 488 1069 521Q1075 472 1036 498C1009 496 987 461 1040 414Z"/>
+    <circle fill="#ff6100" cx="905" cy="484.5" r="48"/>
+    <circle cx="976" cy="419" r="21.5"/>
+    <circle fill="#fff8df" cx="983.5" cy="411" r="4.4"/>
+  </g>
+</svg>

@@ -1,0 +1,43 @@
+[package]
+name = "remindear"
+version = "0.2.0"
+edition = "2024"
+license = "MIT"
+description = "A small tray app for recurring reminders"
+
+[dependencies]
+auto-launch = "0.6"
+dirs = "6"
+notify-rust = { version = "4.19", features = ["preview-macos-un"] }
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+png = "0.18"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tao = { version = "0.38", default-features = false, features = ["rwh_06", "x11"] }
+tempfile = "3"
+tray-icon = "0.28"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = "0.3"
+objc2-app-kit = { version = "0.3", default-features = false, features = [
+  "std", "NSAlert", "NSApplication", "NSButton", "NSControl", "NSResponder",
+  "NSTextField", "NSView", "NSWindow"
+] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.19"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+  "Win32_UI_WindowsAndMessaging", "Win32_System_LibraryLoader"
+] }
+
+[target.'cfg(windows)'.build-dependencies]
+embed-resource = "3"
+
+[profile.release]
+strip = true
+lto = "thin"
+codegen-units = 1
+panic = "abort"
