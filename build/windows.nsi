@@ -45,6 +45,9 @@ Section "Remindear"
 SectionEnd
 
 Section "Uninstall"
+    DeleteRegKey HKCU "Software\Classes\AppUserModelId\com.furkanalp.remindear"
+    Delete "$LOCALAPPDATA\Remindear\notification.png"
+    RMDir "$LOCALAPPDATA\Remindear"
     Delete "$SMPROGRAMS\Remindear.lnk"
     Delete "$INSTDIR\remindear.exe"
     Delete "$INSTDIR\Uninstall.exe"

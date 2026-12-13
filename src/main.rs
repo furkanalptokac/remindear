@@ -3,6 +3,8 @@
 mod dialog;
 mod menu;
 mod schedule;
+#[cfg(windows)]
+mod windows_notifications;
 
 use auto_launch::{AutoLaunch, AutoLaunchBuilder, WindowsEnableMode};
 use menu::{Action, Actions};
@@ -71,7 +73,11 @@ fn notify(title: &str, body: &str) -> Result<()> {
     if !notify_rust::request_auth_blocking()? {
         return Err("Allow notifications for Remindear in System Settings.".into());
     }
-    notify_rust::Notification::new()
+    let mut notification = notify_rust::Notification::new();
+    // On Windows appname alone leaves notify-rust using PowerShell's identity.
+    #[cfg(windows)]
+    notification.app_id(windows_notifications::APP_ID);
+    notification
         .appname("Remindear")
         .summary(title)
         .body(body)
@@ -111,6 +117,9 @@ impl App {
         let path = dir.join("reminders.json");
         let schedule = Schedule::load(&path, SystemTime::now())
             .map_err(|e| format!("Cannot load {}. {e}", path.display()))?;
+        #[cfg(windows)]
+        windows_notifications::register()
+            .map_err(|e| format!("Cannot register Remindear for Windows notifications. {e}"))?;
         let executable = std::env::current_exe()?;
         // The AppImage mount disappears on exit. Register the outer file for login.
         #[cfg(target_os = "linux")]

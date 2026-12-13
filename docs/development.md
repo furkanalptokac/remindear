@@ -29,7 +29,7 @@ cargo build --locked --release
 .\target\release\remindear.exe
 ```
 
-The portable executable uses the default Windows toast identity provided by notify-rust. Windows may group notifications under PowerShell.
+Both the installer and portable builds register the per-user notification identity `com.furkanalp.remindear` at launch. To check it, choose **Test notification**, then enable a one-minute reminder. Both notifications should show **Remindear** and the cockatiel icon. Check that Windows lists Remindear under **Settings → System → Notifications**.
 
 ### Linux
 
