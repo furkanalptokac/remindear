@@ -134,15 +134,18 @@ jobs:
       - name: Build Windows installer and portable archive
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path release
-          Compress-Archive -Path "target/$env:TARGET/release/remindear.exe" -DestinationPath "release/$env:PACKAGE-Portable.zip"
+          $out = (New-Item -ItemType Directory -Force -Path release).FullName
+          $binary = (Get-Item -LiteralPath "target/$env:TARGET/release/remindear.exe" -ErrorAction Stop).FullName
+          $setup = Join-Path $out "$env:PACKAGE-Setup.exe"
+          Compress-Archive -LiteralPath $binary -DestinationPath (Join-Path $out "$env:PACKAGE-Portable.zip")
           $compiler = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
           if (!(Test-Path $compiler)) {
             choco install nsis --yes --no-progress
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
-          & $compiler "/DVERSION=$env:APP_VERSION" "/DARCH=$env:ARCH" "/DTARGET=$env:TARGET" build\windows.nsi
+          & $compiler "/DVERSION=$env:APP_VERSION" "/DARCH=$env:ARCH" "/DBINARY=$binary" "/DSETUP=$setup" build\windows.nsi
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path -LiteralPath $setup -PathType Leaf)) { throw "Missing installer at $setup" }
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ env.PACKAGE }}

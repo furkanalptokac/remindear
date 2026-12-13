@@ -3,7 +3,7 @@ Unicode true
 !include "x64.nsh"
 
 Name "Remindear"
-OutFile "../release/Remindear-v${VERSION}-Windows-${ARCH}-Setup.exe"
+OutFile "${SETUP}"
 InstallDir "$LOCALAPPDATA\Programs\Remindear"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
@@ -33,7 +33,7 @@ FunctionEnd
 
 Section "Remindear"
     SetOutPath "$INSTDIR"
-    File "../target/${TARGET}/release/remindear.exe"
+    File "${BINARY}"
     WriteUninstaller "$INSTDIR\Uninstall.exe"
     CreateShortcut "$SMPROGRAMS\Remindear.lnk" "$INSTDIR\remindear.exe"
     WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "Remindear"
