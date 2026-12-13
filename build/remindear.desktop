@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Remindear
+Comment=Manage recurring reminders from the system tray
+Exec=/usr/bin/remindear
+Icon=remindear
+Terminal=false
+Categories=Utility;
