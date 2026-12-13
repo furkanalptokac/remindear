@@ -8,7 +8,6 @@ description = "A small tray app for recurring reminders"
 [dependencies]
 auto-launch = "0.6"
 dirs = "6"
-notify-rust = { version = "4.19", features = ["preview-macos-un"] }
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 png = "0.18"
 serde = { version = "1", features = ["derive"] }
@@ -17,7 +16,11 @@ tao = { version = "0.38", default-features = false, features = ["rwh_06", "x11"]
 tempfile = "3"
 tray-icon = "0.28"
 
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+notify-rust = "4.19"
+
 [target.'cfg(target_os = "macos")'.dependencies]
+mac-usernotifications = "0.3.1"
 objc2 = "0.6"
 objc2-foundation = "0.3"
 objc2-app-kit = { version = "0.3", default-features = false, features = [

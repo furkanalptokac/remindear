@@ -68,11 +68,21 @@ impl Timer {
     }
 }
 
+#[cfg(target_os = "macos")]
 fn notify(title: &str, body: &str) -> Result<()> {
-    #[cfg(target_os = "macos")]
-    if !notify_rust::request_auth_blocking()? {
+    use mac_usernotifications::{Notification, blocking};
+
+    if !blocking::request_auth()? {
         return Err("Allow notifications for Remindear in System Settings.".into());
     }
+    // Both callers run on workers. Wait only for submission, since the response
+    // API can mistake a busy AppKit run loop for a stopped main thread.
+    blocking::send(Notification::new().title(title).message(body))?;
+    Ok(())
+}
+
+#[cfg(not(target_os = "macos"))]
+fn notify(title: &str, body: &str) -> Result<()> {
     let mut notification = notify_rust::Notification::new();
     // On Windows appname alone leaves notify-rust using PowerShell's identity.
     #[cfg(windows)]
