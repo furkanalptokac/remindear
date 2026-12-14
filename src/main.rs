@@ -1,6 +1,8 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 mod dialog;
+#[cfg(target_os = "linux")]
+mod linux_notifications;
 mod menu;
 mod schedule;
 #[cfg(windows)]
@@ -84,6 +86,8 @@ fn notify(title: &str, body: &str) -> Result<()> {
 #[cfg(not(target_os = "macos"))]
 fn notify(title: &str, body: &str) -> Result<()> {
     let mut notification = notify_rust::Notification::new();
+    #[cfg(target_os = "linux")]
+    linux_notifications::configure(&mut notification);
     // On Windows appname alone leaves notify-rust using PowerShell's identity.
     #[cfg(windows)]
     notification.app_id(windows_notifications::APP_ID);
