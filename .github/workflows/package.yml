@@ -1,0 +1,125 @@
+name: Package one target
+
+on:
+  workflow_call:
+    inputs:
+      platform: { type: string, required: true }
+      arch: { type: string, required: true }
+      os: { type: string, required: true }
+      target: { type: string, required: true }
+      version: { type: string, required: true }
+
+permissions:
+  contents: read
+
+env:
+  RELEASE_TAG: ${{ github.event.release.tag_name }}
+  PACKAGE: Remindear-v${{ inputs.version }}-${{ inputs.platform }}-${{ inputs.arch }}
+
+jobs:
+  build:
+    runs-on: ${{ inputs.os }}
+    # Both Linux architectures use the same glibc baseline.
+    container: ${{ inputs.platform == 'Linux' && 'rust:1-slim-bookworm' || '' }}
+    env:
+      APP_VERSION: ${{ inputs.version }}
+      ARCH: ${{ inputs.arch }}
+      TARGET: ${{ inputs.target }}
+    steps:
+      - name: Install Linux build and packaging tools
+        if: inputs.platform == 'Linux'
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git curl pkg-config dpkg-dev rpm squashfs-tools zstd \
+            libgtk-3-dev libayatana-appindicator3-dev libxdo-dev desktop-file-utils
+          rustup component add rustfmt clippy
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        if: inputs.platform != 'Linux'
+        with:
+          components: rustfmt, clippy
+          targets: ${{ inputs.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          # Reuse native checks on the same runner. Keep Debian and cross builds isolated.
+          shared-key: ${{ inputs.platform == 'Linux' && format('bookworm-{0}', inputs.arch) || inputs.arch == 'arm64' && 'windows-arm64' || inputs.os }}
+          cache-bin: false
+      - if: inputs.platform == 'Linux' && inputs.arch == 'x64'
+        run: cargo fmt --check
+      - if: inputs.platform != 'Windows'
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - if: inputs.platform == 'Windows'
+        run: cargo clippy --locked --target $env:TARGET --all-targets -- -D warnings
+      - if: inputs.platform != 'Windows' || inputs.arch == 'x64'
+        run: cargo test --locked
+      - name: Build DEB, RPM, AppImage and tarball
+        if: inputs.platform == 'Linux'
+        run: |
+          test "$(uname -m)" = "$TARGET"
+          desktop-file-validate build/remindear.desktop
+          scripts/package-linux.sh
+          "./release/$PACKAGE.AppImage" --appimage-extract >/dev/null
+          cmp target/release/remindear squashfs-root/usr/bin/remindear
+      - if: inputs.platform == 'macOS'
+        run: scripts/package-macos.sh --universal
+      - name: Build Windows application
+        if: inputs.platform == 'Windows'
+        shell: bash
+        run: cargo build --locked --release --target "$TARGET"
+      - name: Build Windows installer and portable archive
+        if: inputs.platform == 'Windows'
+        shell: pwsh
+        run: |
+          $out = (New-Item -ItemType Directory -Force -Path release).FullName
+          $binary = (Get-Item -LiteralPath "target/$env:TARGET/release/remindear.exe" -ErrorAction Stop).FullName
+          $setup = Join-Path $out "$env:PACKAGE-Setup.exe"
+          Compress-Archive -LiteralPath $binary -DestinationPath (Join-Path $out "$env:PACKAGE-Portable.zip")
+          $compiler = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          if (!(Test-Path $compiler)) {
+            choco install nsis --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          & $compiler "/DVERSION=$env:APP_VERSION" "/DARCH=$env:ARCH" "/DBINARY=$binary" "/DSETUP=$setup" build\windows.nsi
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path -LiteralPath $setup -PathType Leaf)) { throw "Missing installer at $setup" }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.PACKAGE }}
+          path: release/${{ env.PACKAGE }}*
+          if-no-files-found: error
+          overwrite: true
+
+  publish:
+    if: github.event_name == 'release' && github.event.action == 'published'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ env.PACKAGE }}
+          path: packages
+      - name: Upload this target as soon as it is ready
+        working-directory: packages
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_ID: ${{ github.event.release.id }}
+          PLATFORM: ${{ inputs.platform }}
+        run: |
+          case "$PLATFORM" in
+            Linux) files=("$PACKAGE".{deb,rpm,AppImage,tar.gz}) ;;
+            Windows) files=("$PACKAGE"-{Setup.exe,Portable.zip}) ;;
+            macOS) files=("$PACKAGE".{dmg,zip}) ;;
+            *) exit 1 ;;
+          esac
+          for file in "${files[@]}"; do
+            test -s "$file" || { echo "::error::Missing or empty package $file"; exit 1; }
+          done
+          release=$(gh api "repos/$GH_REPO/releases/$RELEASE_ID")
+          jq -e --arg tag "$RELEASE_TAG" '.tag_name == $tag and (.draft | not) and (.immutable | not)' <<< "$release" >/dev/null
+          gh release upload --clobber -- "$RELEASE_TAG" "${files[@]}"
