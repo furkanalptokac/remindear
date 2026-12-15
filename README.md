@@ -47,7 +47,7 @@ Choose **x64** for 64-bit Intel or AMD processors (`x86_64`, `amd64`) and **arm6
 In your download directory, set the filename prefix to match your version and architecture. Run only the commands for your package.
 
 ```sh
-base=Remindear-v0.2.0-Linux-x64
+base=Remindear-v0.3.0-Linux-x64
 
 # Debian / Ubuntu
 sudo apt install "./$base.deb"
@@ -70,18 +70,29 @@ The AppImage includes the indicator libraries. If FUSE is unavailable, run `"./$
 
 1. Open Remindear. Look for the cockatiel in the macOS menu bar, Windows notification area or Linux system tray.
 2. Choose **Test notification** and allow notifications if prompted.
-3. Choose **Rest your eyes → Enabled**. Your first reminder will arrive in 20 minutes. Open the same menu to see the next scheduled time.
+3. Choose **Add reminder…** and type a title. A message is optional.
+4. Keep the default 30-minute interval or open **Repeat every**. Pick a duration or choose **Custom…** to set an interval in minutes, hours or days, from one minute to one week.
+5. Press **Enter** or choose **Add** to start the timer.
 
-All three examples start switched off. To create your own, choose **Add reminder…**, enter a title, an optional message and a repeat interval from 1 to 10,080 minutes (one week). Choose **Save** to start the timer.
+The editor previews your next notification as you change the schedule. You can reopen a reminder from the tray menu with **Edit…**.
+
+### Active days and hours
+
+New reminders run **Every day**, **All day**. Choose **Weekdays**, **Weekends** or **Custom…** under **Days** to limit them. Under **Active hours**, choose a time range or use **Custom…** to pick the start and end in local time.
+
+- For office hours, choose **Weekdays** and **09:00 – 18:00**. A reminder due at 18:00 on Friday moves to 09:00 on Monday. Snoozing follows the same rule.
+- For a night shift, choose just Friday and set the times to `22:00` and `02:00`. The window stays open until 02:00 on Saturday.
+
+### Tray controls
 
 | When you want to… | Choose |
 | --- | --- |
 | Finish a call before taking a break | **Snooze** to add 5, 10, 15, 30 or 60 minutes to the next alert. |
 | Change one reminder | **Edit…** to save changes and restart its interval. A disabled reminder stays disabled. |
-| Stop notifications for a while | **Pause all**, then **Resume all** to start fresh intervals. Your enabled reminders and pause setting survive a restart. |
+| Stop notifications for a while | **Pause all** for 30 minutes, 1 hour, until tomorrow at local midnight, or until you resume. The menu shows when a timed pause ends. Choose **Resume all** to end it early. |
 | Start Remindear when you sign in | **Launch at startup** after moving the app to its permanent location. Turn it off before moving or uninstalling the app. |
 
-Remindear sends notifications while it is running. It skips alerts that are more than 30 seconds late, so you won't get a backlog after sleep. Reopening the app starts fresh intervals and clears snoozes.
+Remindear sends notifications while it is running. It skips alerts that are more than 30 seconds late, so you won't get a backlog after sleep. Pauses survive a restart. Resuming starts fresh intervals. Reopening the app clears snoozes and restarts unpaused timers.
 
 ## Settings and backups
 
@@ -95,6 +106,6 @@ Remindear saves your reminders and pause setting in a local JSON file. Quit the 
 
 ## Development
 
-See the [developer guide](docs/development.md) for platform dependencies, local builds, tests and release packaging. The [GitHub Actions workflow](.github/workflows/build.yml) builds 14 packages across five targets and attaches them with SHA-256 checksums when a release is published.
+See the [developer guide](docs/development.md) for platform dependencies, local builds, tests and release packaging. The [GitHub Actions workflow](.github/workflows/build.yml) runs checks on pushes and pull requests. For a published release, it uploads 14 packages across five targets as they finish, then verifies all packages and attaches a SHA-256 checksum file.
 
 Distributed under the [MIT license](LICENSE).
