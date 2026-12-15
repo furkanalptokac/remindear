@@ -1,6 +1,6 @@
 use crate::{
     Result,
-    schedule::{Reminder, Schedule},
+    schedule::{Pause, Reminder, Schedule},
 };
 use chrono::{DateTime, Local};
 use std::collections::HashMap;
@@ -12,7 +12,7 @@ pub enum Action {
     Delete(usize),
     Toggle(usize),
     Snooze(usize, u64),
-    Pause,
+    Pause(Pause),
     Startup,
     Test,
     Quit,
@@ -50,28 +50,31 @@ impl Actions {
 
     pub fn update_times(&self, schedule: &Schedule) {
         for (item, reminder) in self.times.iter().zip(&schedule.reminders) {
-            item.set_text(next_text(reminder, schedule.paused));
+            item.set_text(next_text(reminder, schedule.is_paused()));
         }
     }
 
     pub fn build(schedule: &Schedule, startup: bool) -> Result<(Menu, Self)> {
         let menu = Menu::new();
         let mut actions = Self::default();
-        let header = if schedule.paused {
-            "Remindear  ·  Paused"
-        } else {
-            "Remindear"
+        let header = match schedule.pause_until {
+            Some(end) => format!(
+                "Remindear  ·  Paused until {}",
+                end.with_timezone(&Local).format("%a %H:%M")
+            ),
+            None if schedule.is_paused() => "Remindear  ·  Paused".into(),
+            None => "Remindear".into(),
         };
         menu.append(&MenuItem::new(header, false, None))?;
         for (i, r) in schedule.reminders.iter().enumerate() {
             let mark = if r.enabled { "✓" } else { "○" };
             let title = r.title.replace('&', "&&");
             let sub = Submenu::new(format!("{mark}  {title}    {} min", r.minutes), true);
-            let next = MenuItem::new(next_text(r, schedule.paused), false, None);
+            let next = MenuItem::new(next_text(r, schedule.is_paused()), false, None);
             sub.append(&next)?;
             actions.times.push(next);
             sub.append(&actions.check("Enabled", r.enabled, Action::Toggle(i)))?;
-            let snooze = Submenu::new("Snooze", r.enabled && !schedule.paused);
+            let snooze = Submenu::new("Snooze", r.enabled && !schedule.is_paused());
             for mins in [5, 10, 15, 30, 60] {
                 snooze.append(&actions.item(&format!("+{mins} min"), Action::Snooze(i, mins)))?;
             }
@@ -81,16 +84,24 @@ impl Actions {
             sub.append(&actions.item("Delete…", Action::Delete(i)))?;
             menu.append(&sub)?;
         }
-        menu.append(&PredefinedMenuItem::separator())?;
+        if !schedule.reminders.is_empty() {
+            menu.append(&PredefinedMenuItem::separator())?;
+        }
         menu.append(&actions.item("Add reminder…", Action::Edit(None)))?;
-        menu.append(&actions.item(
-            if schedule.paused {
-                "Resume all"
-            } else {
-                "Pause all"
-            },
-            Action::Pause,
-        ))?;
+        if schedule.is_paused() {
+            menu.append(&actions.item("Resume all", Action::Pause(Pause::Resume)))?;
+        } else if !schedule.reminders.is_empty() {
+            let pause = Submenu::new("Pause all", true);
+            for (label, mode) in [
+                ("30 minutes", Pause::Minutes(30)),
+                ("1 hour", Pause::Minutes(60)),
+                ("Until tomorrow (00:00)", Pause::Tomorrow),
+                ("Until I resume", Pause::Indefinite),
+            ] {
+                pause.append(&actions.item(label, Action::Pause(mode)))?;
+            }
+            menu.append(&pause)?;
+        }
         menu.append(&PredefinedMenuItem::separator())?;
         menu.append(&actions.item("Test notification", Action::Test))?;
         menu.append(&actions.check("Launch at startup", startup, Action::Startup))?;

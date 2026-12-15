@@ -1,5 +1,6 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
+mod availability;
 mod dialog;
 #[cfg(target_os = "linux")]
 mod linux_notifications;
@@ -29,6 +30,7 @@ type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 enum Message {
     Menu(MenuEvent),
     Refresh,
+    Resumed,
     Error(String),
 }
 
@@ -50,9 +52,14 @@ impl Timer {
                     schedule = self.changed.wait_timeout(schedule, delay).unwrap().0;
                 }
                 _ => {
+                    let resumed = schedule.is_paused();
                     let due = schedule.advance(now);
                     drop(schedule);
-                    let _ = proxy.send_event(Message::Refresh);
+                    let _ = proxy.send_event(if resumed {
+                        Message::Resumed
+                    } else {
+                        Message::Refresh
+                    });
                     for (title, message) in due {
                         match notify(&title, &message) {
                             Ok(()) => reported_error = false,
@@ -200,7 +207,7 @@ impl App {
                 Change::Delete(i)
             }
             Action::Toggle(i) => Change::Toggle(i),
-            Action::Pause => Change::Pause,
+            Action::Pause(mode) => Change::Pause(mode),
             Action::Snooze(i, mins) => Change::Snooze(i, mins),
             Action::Startup => {
                 if self.startup.is_enabled()? {
@@ -296,6 +303,12 @@ fn main() {
                 if let Err(e) = app.rebuild() {
                     dialog::error(&e.to_string());
                     *flow = ControlFlow::ExitWithCode(1);
+                }
+            }
+            Event::UserEvent(Message::Resumed) => {
+                if let Err(e) = app.rebuild() {
+                    dialog::error(&e.to_string());
+                    *flow = ControlFlow::Exit;
                 }
             }
             Event::UserEvent(Message::Refresh) => {
