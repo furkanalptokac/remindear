@@ -24,8 +24,10 @@ mac-usernotifications = "0.3.1"
 objc2 = "0.6"
 objc2-foundation = "0.3"
 objc2-app-kit = { version = "0.3", default-features = false, features = [
-  "std", "NSAlert", "NSApplication", "NSButton", "NSControl", "NSResponder",
-  "NSTextField", "NSView", "NSWindow"
+  "std", "NSAccessibilityProtocols", "NSAlert", "NSApplication", "NSBox",
+  "NSButton", "NSCell", "NSColor", "NSControl", "NSDatePicker", "NSDatePickerCell",
+  "NSFont", "NSGraphics", "NSImage", "NSImageView", "NSPanel", "NSPopover", "NSPopUpButton",
+  "NSResponder", "NSSegmentedControl", "NSStepper", "NSTextField", "NSView", "NSViewController", "NSWindow"
 ] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
@@ -34,7 +36,8 @@ gtk = "0.19"
 [target.'cfg(windows)'.dependencies]
 windows-registry = "0.6"
 windows-sys = { version = "0.61", features = [
-  "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_System_LibraryLoader"
+  "Win32_UI_Controls", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_System_LibraryLoader",
+  "Win32_UI_Input_KeyboardAndMouse", "Win32_Graphics_Gdi"
 ] }
 
 [target.'cfg(windows)'.build-dependencies]

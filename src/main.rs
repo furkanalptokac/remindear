@@ -191,8 +191,11 @@ impl App {
     fn perform(&self, action: Action) -> Result<()> {
         let change = match action {
             Action::Edit(index) => {
-                let old = index.map(|i| self.timer.schedule.lock().unwrap().reminders[i].clone());
-                let Some(r) = dialog::edit(old.as_ref()) else {
+                let editor = {
+                    let schedule = self.timer.schedule.lock().unwrap();
+                    dialog::Editor::from_schedule(&schedule, index)
+                };
+                let Some(r) = editor.run() else {
                     return Ok(());
                 };
                 Change::Save(index, r)
